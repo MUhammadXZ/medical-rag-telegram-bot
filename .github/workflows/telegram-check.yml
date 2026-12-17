@@ -1,0 +1,37 @@
+name: Telegram check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-embeddings.txt
+      - name: Telegram is reachable (dummy token must be rejected)
+        run: |
+          out=$(TELEGRAM_BOT_TOKEN=123456:dummy-token python scripts/check_telegram.py 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q "Telegram rejected the token"
+      - name: Real token works (needs the TELEGRAM_BOT_TOKEN repository secret)
+        if: env.TELEGRAM_BOT_TOKEN != ''
+        run: python scripts/check_telegram.py
+      - name: Bot starts and keeps polling for 30 seconds
+        if: env.TELEGRAM_BOT_TOKEN != ''
+        run: |
+          python scripts/build_index.py
+          set +e
+          timeout 30 python -m app.interfaces.telegram_bot
+          code=$?
+          [ "$code" -eq 124 ]

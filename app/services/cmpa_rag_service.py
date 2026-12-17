@@ -12,6 +12,14 @@ from app.data.retrieval import retrieve_chunks
 
 logger = logging.getLogger(__name__)
 
+_MARKDOWN_SPECIALS = "_*`["
+MAX_ECHOED_QUESTION_CHARS = 200
+
+
+def _escape_markdown(text: str) -> str:
+    """Escape Telegram legacy-Markdown control characters in user- or KB-supplied text."""
+    return "".join(f"\\{char}" if char in _MARKDOWN_SPECIALS else char for char in text)
+
 
 REFUSAL_MESSAGE = (
     "I can only help with cow's milk protein allergy (CMPA) questions.\n"
@@ -146,10 +154,10 @@ class CmpaRagService:
                 text = text[len(section):].lstrip()
             if section.lower() == "general":
                 section = ""
-            excerpt = text[:260] + "..." if len(text) > 260 else text
+            excerpt = _escape_markdown(text[:260] + "..." if len(text) > 260 else text)
 
             if section:
-                evidence_lines.append(f"• [{section}] {excerpt}")
+                evidence_lines.append(f"• [{_escape_markdown(section)}] {excerpt}")
             else:
                 evidence_lines.append(f"• {excerpt}")
 
@@ -157,7 +165,7 @@ class CmpaRagService:
 
         return (
             "*CMPA Guidance*\n"
-            f"Question: {query.strip()}\n\n"
+            f"Question: {_escape_markdown(query.strip()[:MAX_ECHOED_QUESTION_CHARS])}\n\n"
             "*Evidence from CMPA knowledge base*\n"
             f"{evidence_block}\n\n"
             "*Safety note*\n"

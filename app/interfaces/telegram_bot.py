@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 from telegram import Update
 from telegram.constants import ParseMode
+from telegram.error import BadRequest
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from app.services.cmpa_rag_service import CmpaRagService
@@ -84,7 +85,16 @@ class TelegramCmpaBot:
             await message.reply_text(GENERIC_ERROR_MESSAGE)
             return
 
-        await message.reply_text(answer.text, parse_mode=ParseMode.MARKDOWN)
+        await self._reply(message, answer.text)
+
+    @staticmethod
+    async def _reply(message, text: str) -> None:
+        """Send Markdown; if Telegram rejects the formatting, resend the same text as plain text."""
+        try:
+            await message.reply_text(text, parse_mode=ParseMode.MARKDOWN)
+        except BadRequest:
+            logger.warning("Telegram rejected Markdown formatting; resending as plain text.")
+            await message.reply_text(text.replace("*", "").replace("\\", ""))
 
     def build_application(self) -> Application:
         app = Application.builder().token(self._config.token).build()
