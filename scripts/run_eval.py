@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.data.ingestion.pipeline import build_faiss_index, ingest_guidelines, load_faiss_index
+from app.data.ingestion.pipeline import load_faiss_index
 from app.eval.framework import evaluate_retrieval, load_gold_questions, write_metrics_csv
+from build_index import DEFAULT_MODEL, build
 
 
 class _EmbeddingItem:
@@ -78,52 +79,61 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.15,
         help="Similarity threshold below which retrieval is treated as refusal.",
     )
-    return parser
-
-
-def _cmpa_sources() -> list[Path]:
-    return [
-        ROOT / "cmpa_knowledge.txt",
-        ROOT / "medical_guidelines_summary.txt",
-        ROOT / "symptom_checker_logic.txt",
-        ROOT / "recipes_database.txt",
-    ]
-
-
-def _build_index(index_dir: Path, embedding_client: DeterministicEmbeddingClient) -> tuple[object, dict[str, object]]:
-    records = []
-    for source in _cmpa_sources():
-        records.extend(ingest_guidelines(source))
-
-    index_path, metadata_path = build_faiss_index(
-        records,
-        output_dir=index_dir,
-        embedding_model="deterministic-local",
-        embedding_client=embedding_client,
+    parser.add_argument(
+        "--model",
+        default=DEFAULT_MODEL,
+        help="Embedding model: 'local:<sentence-transformers model>' (default) or 'deterministic' "
+        "(hash-based stand-in used only for offline smoke tests).",
     )
-    return load_faiss_index(index_path, metadata_path)
+    parser.add_argument(
+        "--sweep",
+        default="",
+        help="Comma-separated thresholds, e.g. 0.2,0.3,0.4. Prints a table instead of writing the CSV.",
+    )
+    return parser
 
 
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
 
-    embedding_client = DeterministicEmbeddingClient()
-    index, metadata = _build_index(Path(args.index_dir), embedding_client)
+    if args.model == "deterministic":
+        embedding_client = DeterministicEmbeddingClient()
+        model = "deterministic-local"
+    else:
+        embedding_client = None
+        model = args.model
+
+    index_path, metadata_path = build(args.index_dir, model, embedding_client)
+    index, metadata = load_faiss_index(index_path, metadata_path)
     gold_questions = load_gold_questions(args.gold)
 
-    metrics = evaluate_retrieval(
-        gold_questions,
-        index,
-        metadata,
-        embedding_model="deterministic-local",
-        embedding_client=embedding_client,
-        top_k=args.top_k,
-        min_similarity=args.min_similarity,
-    )
+    def run(threshold: float):
+        return evaluate_retrieval(
+            gold_questions,
+            index,
+            metadata,
+            embedding_model=model,
+            embedding_client=embedding_client,
+            top_k=args.top_k,
+            min_similarity=threshold,
+        )
+
+    if args.sweep:
+        print(f"model={model} questions={len(gold_questions)} top_k={args.top_k}")
+        print("min_similarity | topk_acc | top1_acc | refusal_rate | avg_ms | p95_ms")
+        for threshold in (float(value) for value in args.sweep.split(",")):
+            m = run(threshold)
+            print(
+                f"{threshold:14.2f} | {m.retrieval_accuracy_topk:8.3f} | {m.retrieval_accuracy_top1:8.3f} | "
+                f"{m.refusal_rate:12.3f} | {m.avg_response_time_ms:6.1f} | {m.p95_response_time_ms:6.1f}"
+            )
+        return
+
+    metrics = run(args.min_similarity)
     write_metrics_csv(metrics, args.output)
 
-    print(f"Evaluation complete for {metrics.total_questions} questions.")
+    print(f"Evaluation complete for {metrics.total_questions} questions (model: {model}).")
     print(f"Metrics written to: {args.output}")
 
 

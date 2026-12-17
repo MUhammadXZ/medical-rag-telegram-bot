@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 
+import pytest
+
 from app.data.retrieval import retrieve_chunks
 
 
@@ -21,7 +23,7 @@ class _FakeEmbeddingsAPI:
         if "strong" in query:
             vector = [1.0, 0.0]
         else:
-            vector = [0.2, 0.0]
+            vector = [1.0, 0.0]
         return _FakeEmbeddingResponse([_FakeEmbeddingItem(vector)])
 
 
@@ -91,7 +93,7 @@ def test_retrieval_returns_top_5_with_similarity_scores_and_logs(caplog) -> None
         "chunk-4",
         "chunk-5",
     ]
-    assert result["similarity_scores"] == [1.0, 0.9, 0.8, 0.7, 0.6]
+    assert result["similarity_scores"] == pytest.approx([1.0, 0.9, 0.8, 0.7, 0.6], abs=1e-6)
 
     assert "Retrieval query: strong match" in caplog.text
     assert "Retrieved chunk ids: ['chunk-1', 'chunk-2', 'chunk-3', 'chunk-4', 'chunk-5']" in caplog.text
@@ -99,7 +101,7 @@ def test_retrieval_returns_top_5_with_similarity_scores_and_logs(caplog) -> None
 
 
 def test_retrieval_rejects_when_max_similarity_is_below_threshold() -> None:
-    index = _FakeIndex(vectors=[[0.5, 0.0], [0.4, 0.0], [0.3, 0.0]])
+    index = _FakeIndex(vectors=[[0.1, 0.0], [0.05, 0.0], [0.02, 0.0]])
 
     result = retrieve_chunks(
         query="weak match",
@@ -116,7 +118,7 @@ def test_retrieval_rejects_when_max_similarity_is_below_threshold() -> None:
 
     assert result["rejected"] is True
     assert result["retrieved"] == []
-    assert math.isclose(result["max_similarity"], 0.1)
+    assert math.isclose(result["max_similarity"], 0.1, abs_tol=1e-6)
 
 
 def test_retrieval_validates_top_k() -> None:

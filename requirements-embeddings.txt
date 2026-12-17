@@ -1,0 +1,2 @@
+# Local embeddings (no API key needed). Alternative: set OPENAI_API_KEY and `pip install openai`.
+sentence-transformers>=3,<6

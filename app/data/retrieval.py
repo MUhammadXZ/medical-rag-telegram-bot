@@ -44,7 +44,7 @@ def retrieve_chunks(
     requested_k = min(top_k, len(records))
     distances, indices = index.search(query_vector, requested_k)
 
-    score_row = distances[0].tolist() if hasattr(distances[0], "tolist") else list(distances[0])
+    score_row = [float(score) for score in distances[0]]
     idx_row = indices[0].tolist() if hasattr(indices[0], "tolist") else list(indices[0])
 
     retrieved: list[dict[str, object]] = []

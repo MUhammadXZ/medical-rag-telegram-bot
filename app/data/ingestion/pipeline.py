@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import time
+from functools import lru_cache
 from pathlib import Path
 
 try:
@@ -31,6 +32,7 @@ def _get_faiss_module():
     return faiss
 
 
+@lru_cache(maxsize=None)
 def _build_default_embedding_client(model: str) -> tuple[object, str]:
     if model.startswith("local:"):
         local_model = model.split(":", maxsplit=1)[1] or DEFAULT_LOCAL_EMBEDDING_MODEL
