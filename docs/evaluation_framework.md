@@ -27,7 +27,10 @@ This framework evaluates the CMPA gold set and reports retrieval metrics using a
 ## How to run
 
 ```bash
-python scripts/run_eval.py --gold eval/gold_questions_cmpa.csv --output eval/metrics.csv --index-dir eval/faiss --top-k 5 --min-similarity 0.15
+python scripts/run_eval.py --gold eval/gold_questions_cmpa.csv --output eval/metrics.csv --index-dir eval/faiss --top-k 5 --min-similarity 0.45
+
+# compare thresholds (also reports how many off-topic questions in eval/out_of_scope.csv are refused)
+python scripts/run_eval.py --sweep 0.4,0.45,0.5
 ```
 
 The script:
@@ -37,6 +40,6 @@ The script:
    - `medical_guidelines_summary.txt`
    - `symptom_checker_logic.txt`
    - `recipes_database.txt`
-2. Builds a FAISS index and metadata under `eval/faiss`.
+2. Builds a FAISS index and metadata under `eval/faiss` with the default multilingual embedding model (`--model deterministic` swaps in a hash-based stand-in for offline smoke tests only).
 3. Runs retrieval for every gold question.
 4. Writes aggregate metrics to `eval/metrics.csv`.

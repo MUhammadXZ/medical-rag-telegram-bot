@@ -1,5 +1,8 @@
 # Phase 4 PostgreSQL Schema Design (Deterministic Knowledge Layer)
 
+> **Status:** design proposal. The PostgreSQL layer described here is not implemented; the running bot uses only the FAISS retrieval path described in the README.
+
+
 ## Goals
 This schema introduces a **structured deterministic layer** alongside the existing FAISS-based RAG retrieval. It is designed to:
 
