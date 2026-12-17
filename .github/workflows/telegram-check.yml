@@ -2,8 +2,6 @@ name: Telegram check
 
 on:
   workflow_dispatch:
-  push:
-    branches: [fix/telegram-replies]
 
 jobs:
   check:
