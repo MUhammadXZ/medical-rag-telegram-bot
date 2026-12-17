@@ -142,6 +142,10 @@ class CmpaRagService:
                 section = str(metadata.get("section", "")).strip()
 
             text = str(item.get("text", "")).strip().replace("\n", " ")
+            if section and text.lower().startswith(section.lower()):
+                text = text[len(section):].lstrip()
+            if section.lower() == "general":
+                section = ""
             excerpt = text[:260] + "..." if len(text) > 260 else text
 
             if section:

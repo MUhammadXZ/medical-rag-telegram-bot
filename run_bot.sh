@@ -19,5 +19,10 @@ if [ ! -f .env ]; then
   exit 0
 fi
 
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r requirements.txt -r requirements-embeddings.txt
+
+if [ ! -f eval/faiss/guidelines.index ]; then
+  python3 scripts/build_index.py
+fi
+
 python3 -m app.interfaces.telegram_bot

@@ -16,7 +16,12 @@ if not exist .env (
   exit /b %errorlevel%
 )
 
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-embeddings.txt
 if errorlevel 1 exit /b %errorlevel%
+
+if not exist eval\faiss\guidelines.index (
+  python scripts\build_index.py
+  if errorlevel 1 exit /b %errorlevel%
+)
 
 python -m app.interfaces.telegram_bot

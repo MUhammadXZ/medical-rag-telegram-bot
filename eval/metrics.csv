@@ -1,7 +1,7 @@
 metric,value
-total_questions,0
-retrieval_accuracy_topk,0.0000
-retrieval_accuracy_top1,0.0000
-refusal_rate,0.0000
-avg_response_time_ms,0.00
-p95_response_time_ms,0.00
+total_questions,44
+retrieval_accuracy_topk,0.6818
+retrieval_accuracy_top1,0.3864
+refusal_rate,0.0682
+avg_response_time_ms,14.13
+p95_response_time_ms,15.23

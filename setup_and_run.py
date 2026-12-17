@@ -31,9 +31,21 @@ def ensure_python_version() -> None:
 def install_requirements(project_root: Path) -> None:
     print_step("Installing dependencies from requirements.txt")
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-r", str(project_root / "requirements.txt")],
+        [
+            sys.executable, "-m", "pip", "install",
+            "-r", str(project_root / "requirements.txt"),
+            "-r", str(project_root / "requirements-embeddings.txt"),
+        ],
         check=True,
     )
+
+
+def ensure_index(project_root: Path, env_path: Path) -> None:
+    index_path = project_root / load_env_file(env_path).get("CMPA_INDEX_PATH", DEFAULT_INDEX)
+    if index_path.exists():
+        return
+    print_step("Building the FAISS index (first run downloads the embedding model)")
+    subprocess.run([sys.executable, str(project_root / "scripts" / "build_index.py")], cwd=project_root, check=True)
 
 
 def load_env_file(path: Path) -> dict[str, str]:
@@ -171,9 +183,10 @@ def main() -> None:
 
     start = input("\nStart the bot now? [Y/n]: ").strip().lower()
     if start in {"", "y", "yes"}:
+        ensure_index(project_root, env_path)
         launch_bot(project_root)
     else:
-        print("Setup complete. Start later with: python -m app.interfaces.telegram_bot")
+        print("Setup complete. Build the index with `python scripts/build_index.py`, then start with: python -m app.interfaces.telegram_bot")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,6 @@ name: Retrieval evaluation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [fix/index-eval]
 
 jobs:
   sweep:
