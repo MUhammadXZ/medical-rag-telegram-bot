@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import math
 import sys
@@ -11,6 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.data.ingestion.pipeline import load_faiss_index
+from app.data.retrieval import retrieve_chunks
 from app.eval.framework import evaluate_retrieval, load_gold_questions, write_metrics_csv
 from build_index import DEFAULT_MODEL, build
 
@@ -86,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
         "(hash-based stand-in used only for offline smoke tests).",
     )
     parser.add_argument(
+        "--out-of-scope",
+        default="eval/out_of_scope.csv",
+        help="CSV (column: question) of off-topic questions the bot should refuse; used in --sweep.",
+    )
+    parser.add_argument(
         "--sweep",
         default="",
         help="Comma-separated thresholds, e.g. 0.2,0.3,0.4. Prints a table instead of writing the CSV.",
@@ -120,13 +127,33 @@ def main() -> None:
         )
 
     if args.sweep:
-        print(f"model={model} questions={len(gold_questions)} top_k={args.top_k}")
-        print("min_similarity | topk_acc | top1_acc | refusal_rate | avg_ms | p95_ms")
+        with open(args.out_of_scope, newline="", encoding="utf-8") as handle:
+            off_topic = [row["question"].strip() for row in csv.DictReader(handle) if row["question"].strip()]
+
+        def off_topic_refused(threshold: float) -> float:
+            refused = sum(
+                bool(
+                    retrieve_chunks(
+                        query=question,
+                        index=index,
+                        metadata=metadata,
+                        embedding_model=model,
+                        embedding_client=embedding_client,
+                        top_k=args.top_k,
+                        min_similarity=threshold,
+                    )["rejected"]
+                )
+                for question in off_topic
+            )
+            return refused / len(off_topic)
+
+        print(f"model={model} questions={len(gold_questions)} off_topic={len(off_topic)} top_k={args.top_k}")
+        print("min_similarity | topk_acc | top1_acc | in_scope_refused | off_topic_refused | avg_ms")
         for threshold in (float(value) for value in args.sweep.split(",")):
             m = run(threshold)
             print(
                 f"{threshold:14.2f} | {m.retrieval_accuracy_topk:8.3f} | {m.retrieval_accuracy_top1:8.3f} | "
-                f"{m.refusal_rate:12.3f} | {m.avg_response_time_ms:6.1f} | {m.p95_response_time_ms:6.1f}"
+                f"{m.refusal_rate:16.3f} | {off_topic_refused(threshold):17.3f} | {m.avg_response_time_ms:6.1f}"
             )
         return
 
