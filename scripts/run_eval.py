@@ -78,7 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--min-similarity",
         type=float,
-        default=0.15,
+        default=0.45,
         help="Similarity threshold below which retrieval is treated as refusal.",
     )
     parser.add_argument(

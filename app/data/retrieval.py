@@ -16,7 +16,7 @@ def retrieve_chunks(
     embedding_model: str = "text-embedding-3-small",
     embedding_client: object | None = None,
     top_k: int = 5,
-    min_similarity: float = 0.75,
+    min_similarity: float = 0.45,
 ) -> dict[str, object]:
     if not query.strip():
         raise ValueError("query must not be empty.")

@@ -27,7 +27,7 @@ PROCESSING_ERROR_MESSAGE = (
 @dataclass(frozen=True)
 class CmpaRagServiceConfig:
     top_k: int = 5
-    min_similarity: float = 0.75
+    min_similarity: float = 0.45
 
 
 @dataclass(frozen=True)

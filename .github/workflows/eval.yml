@@ -23,11 +23,20 @@ jobs:
         run: |
           python scripts/run_eval.py --index-dir eval/faiss_tmp \
             --sweep 0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6
+      - name: Write metrics at the default threshold
+        run: |
+          python scripts/run_eval.py --index-dir eval/faiss_tmp
+          cat eval/metrics.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metrics
+          path: eval/metrics.csv
       - name: Ask the bot (smoke test)
         run: |
           python scripts/build_index.py --output-dir eval/faiss
           python scripts/ask.py "Is lactose-free milk safe for a child with CMPA?" \
             "ما الفرق بين حساسية بروتين الحليب وعدم تحمل اللاكتوز؟" \
             "My baby has swollen lips and is struggling to breathe after milk" \
+            "رضيعي شفايفه متورمة وبيتنفس بصعوبة بعد الحليب" \
             "What is the capital of France?" \
             "كيف أعالج الصداع النصفي؟"
