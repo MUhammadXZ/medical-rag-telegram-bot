@@ -15,7 +15,7 @@ python -m app.interfaces.telegram_bot
 
 ## Configuration
 
-- `TELEGRAM_BOT_TOKEN` is prefilled in `.env.example`.
+- Copy `.env.example` to `.env` and set `TELEGRAM_BOT_TOKEN` to your own token from @BotFather.
 - FAISS artifacts expected by default:
   - `eval/faiss/guidelines.index`
   - `eval/faiss/guidelines_metadata.json`
